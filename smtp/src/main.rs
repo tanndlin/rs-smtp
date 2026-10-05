@@ -10,7 +10,15 @@ mod smtp;
 mod util;
 
 fn main() {
-    let mut connection = Connection::insecure_open("amqp://rabbitmq").unwrap();
+    let mut connection = loop {
+        match Connection::insecure_open("amqp://rabbitmq") {
+            Ok(c) => break c,
+            Err(e) => {
+                eprintln!("RabbitMQ not ready ({e}), retrying...");
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+        }
+    };
 
     let channel = connection.open_channel(None).unwrap();
     channel
